@@ -176,16 +176,23 @@ test('usageElapsedMarker draws a red line on each usage bar at the elapsed share
   // 25% used with 1h 30m of 5h left (70% gone); 40% used with 2d 2h of 7d left (70% gone).
   const data = usage({ fiveHour: 25, fiveHourResetAt: from(1.5 * HOUR), sevenDay: 40, sevenDayResetAt: from(50 * HOUR) });
   const config = { display: { usageElapsedMarker: true, sevenDayThreshold: 0 } };
-  assert.match(lines(ctx({ usageData: data, config }))[1], /Usage 5h ███░░░░│░░ 25% \(resets in 1h 30m\) \| Weekly ████░░░│░░ 40% \(resets in 2d 2h\)$/);
-  assert.ok(raw(ctx({ usageData: data, config })).join('\n').includes(`${RED}│`));
-  // Usage ahead of time fills past the line.
-  const ahead = usage({ fiveHour: 80, fiveHourResetAt: from(2.5 * HOUR), sevenDay: null });
-  assert.match(lines(ctx({ usageData: ahead, config }))[1], /Usage █████│██░░ 80%/);
-  // The line sits in the last cell once the window is over, and is gone without a reset time.
-  assert.match(lines(ctx({ usageData: usage({ fiveHour: 25, fiveHourResetAt: from(-HOUR), sevenDay: null }), config }))[1], /Usage ███░░░░░░│ 25%/);
-  assert.match(lines(ctx({ usageData: usage({ fiveHour: 25, fiveHourResetAt: null, sevenDay: null }), config }))[1], /Usage ███░░░░░░░ 25%/);
-  assert.doesNotMatch(lines(ctx({ usageData: data }))[1], /│░/, 'off by default');
-  assert.doesNotMatch(lines(ctx({ usageData: data, config: { display: { ...config.display, usageCompact: true } } }))[1], /│░/);
+  const fiveHour = (percent, left) => lines(ctx({ usageData: usage({ fiveHour: percent, fiveHourResetAt: left, sevenDay: null }), config }))[1];
+  assert.match(lines(ctx({ usageData: data, config }))[1], /Usage 5h ███░░░░▏░░ 25% \(resets in 1h 30m\) \| Weekly ████░░░▏░░ 40% \(resets in 2d 2h\)$/);
+  assert.ok(raw(ctx({ usageData: data, config })).join('\n').includes(`${RED}▏`));
+  // The line moves an eighth of a cell at a time: 75% gone is the middle of the eighth cell, 77% one step on.
+  assert.match(fiveHour(25, from(1.25 * HOUR)), /Usage ███░░░░\u{1FB73}░░ 25%/u);
+  assert.match(fiveHour(25, from(1.15 * HOUR)), /Usage ███░░░░\u{1FB74}░░ 25%/u);
+  // Usage ahead of time fills past the line, which sits on the bar colour inside the fill.
+  assert.match(fiveHour(80, from(2.5 * HOUR)), /Usage █████▏██░░ 80%/);
+  assert.ok(raw(ctx({ usageData: usage({ fiveHour: 80, fiveHourResetAt: from(2.5 * HOUR), sevenDay: null }), config })).join('\n').includes(`\x1b[105m${RED}▏`));
+  // A bar already red keeps the default background so the red line still shows.
+  const red = raw(ctx({ usageData: usage({ fiveHour: 95, fiveHourResetAt: from(2.5 * HOUR), sevenDay: null }), config })).join('\n');
+  assert.ok(red.includes(`\x1b[0m${RED}▏`) && !red.includes('\x1b[41m'));
+  // The line reaches the right edge once the window is over, and is gone without a reset time.
+  assert.match(fiveHour(25, from(-HOUR)), /Usage ███░░░░░░▕ 25%/);
+  assert.match(fiveHour(25, null), /Usage ███░░░░░░░ 25%/);
+  assert.doesNotMatch(lines(ctx({ usageData: data }))[1], /▏/, 'off by default');
+  assert.doesNotMatch(lines(ctx({ usageData: data, config: { display: { ...config.display, usageCompact: true } } }))[1], /▏/);
 });
 
 const memory = { totalBytes: 16 * 2 ** 30, usedBytes: 8 * 2 ** 30, freeBytes: 8 * 2 ** 30, usedPercent: 50 };

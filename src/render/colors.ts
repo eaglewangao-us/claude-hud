@@ -180,9 +180,21 @@ export function formatQuotaPercent(
   return `${color}${displayPercent}%${RESET}${marker}`;
 }
 
+// Thin vertical lines at the eight horizontal positions inside one cell, left to right:
+// LEFT ONE EIGHTH BLOCK, VERTICAL ONE EIGHTH BLOCK-2 to -7, RIGHT ONE EIGHTH BLOCK.
+const MARKER_GLYPHS = ['\u258F', '\u{1FB70}', '\u{1FB71}', '\u{1FB72}', '\u{1FB73}', '\u{1FB74}', '\u{1FB75}', '\u2595'];
+
+/** The background form of a foreground colour escape, or '' for one without it (`dim`). */
+function toBackground(fg: string): string {
+  const code = /^\x1b\[(3[0-7]|9[0-7]|38;[0-9;]+)m$/.exec(fg)?.[1];
+  if (!code) return '';
+  return code.startsWith('38;') ? `\x1b[48;${code.slice(3)}m` : `\x1b[${Number(code) + 10}m`;
+}
+
 /**
- * A usage bar. `marker`, a share from 0 to 1, draws a `│` in the critical colour in the cell where
- * that share of the bar ends; usage that fills past it is ahead of the marker.
+ * A usage bar. `marker`, a share from 0 to 1, draws a thin line in the critical colour where that
+ * share of the bar ends, placed to an eighth of a cell so it moves in small steps. Usage that fills
+ * past it is ahead of the marker. In a filled cell the line sits on the bar colour.
  */
 export function quotaBar(
   percent: number,
@@ -202,13 +214,18 @@ export function quotaBar(
   if (marker === null || !Number.isFinite(marker) || safeWidth === 0) {
     return `${color}${filledChar.repeat(filled)}${DIM}${emptyChar.repeat(empty)}${RESET}`;
   }
-  const at = Math.min(safeWidth - 1, Math.round(Math.min(1, Math.max(0, marker)) * safeWidth));
+  const position = Math.min(1, Math.max(0, marker)) * safeWidth;
+  const at = Math.min(safeWidth - 1, Math.floor(position));
+  const glyph = MARKER_GLYPHS[Math.min(7, Math.floor((position - at) * 8))];
+  const line = resolveAnsi(colors?.critical, RED);
+  // On a bar already in the critical colour the line would vanish into it, so it keeps the default background.
+  const background = at < filled && line !== color ? toBackground(color) : '';
   const cells = (from: number, to: number): string => {
     if (to <= from) return '';
     const full = Math.max(0, Math.min(filled, to) - from);
     return `${color}${filledChar.repeat(full)}${DIM}${emptyChar.repeat(to - from - full)}${RESET}`;
   };
-  return `${cells(0, at)}${critical('│', colors)}${cells(at + 1, safeWidth)}`;
+  return `${cells(0, at)}${background}${line}${glyph}${RESET}${cells(at + 1, safeWidth)}`;
 }
 
 export function coloredBar(

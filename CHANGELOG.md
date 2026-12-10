@@ -5,7 +5,7 @@ All notable changes to Claude HUD will be documented in this file.
 ## [Unreleased]
 
 ### Added
-- `display.usageElapsedMarker` draws a red `│` on each usage bar where the share of the window that has passed ends, e.g. `███░│░ 55% (resets in 2d 4h)` with 69% of the week gone, so usage can be read against the time-proportional share at a glance. Fill past the line is usage ahead of time. The reset text is unchanged and the line takes `colors.critical`. Off by default.
+- `display.usageElapsedMarker` draws a thin red line on each usage bar where the share of the window that has passed ends, e.g. `███░▏░ 55% (resets in 2d 4h)` with 69% of the week gone, so usage can be read against the time-proportional share at a glance. The line is placed to an eighth of a cell, so it moves in small steps instead of jumping a cell at a time. Fill past the line is usage ahead of time. The reset text is unchanged and the line takes `colors.critical`. Off by default.
 
 ## [0.22.0] - 2026-12-06
 
