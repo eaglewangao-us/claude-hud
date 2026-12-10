@@ -57,12 +57,20 @@ test('formatWindowTime shows the elapsed share of the window, clamped', () => {
   assert.equal(formatWindowTime(at(-HOUR), window, 'elapsed', H23, NOW), '100% elapsed');
   assert.equal(formatWindowTime(null, window, 'elapsed', H23, NOW), '');
   assert.equal(formatWindowTime(at(90 * MINUTE), window, 'elapsedAndAbsolute', H23, NOW), '70% elapsed, at 13:30');
+  assert.equal(formatWindowTime(at(90 * MINUTE), window, 'elapsedAndRelative', H23, NOW), '70% elapsed, 1h 30m');
+  assert.equal(
+    formatWindowTime(at(90 * MINUTE), window, 'elapsedAndRelative', H23, NOW, 'resets in'),
+    '70% elapsed, resets in 1h 30m',
+  );
+  assert.equal(formatWindowTime(at(-HOUR), window, 'elapsedAndRelative', H23, NOW, 'resets in'), '100% elapsed');
+  assert.equal(formatWindowTime(at(90 * MINUTE), window, 'elapsedAndAbsolute', H23, NOW, 'resets in'), '70% elapsed, at 13:30');
   assert.equal(formatWindowTime(at(90 * MINUTE), window, 'both', H23, NOW), '1h 30m, at 13:30');
 });
 
 test('limitTimeFormat maps elapsed modes to a reset format', () => {
   assert.equal(limitTimeFormat('elapsed'), 'relative');
   assert.equal(limitTimeFormat('elapsedAndAbsolute'), 'absolute');
+  assert.equal(limitTimeFormat('elapsedAndRelative'), 'relative');
   assert.equal(limitTimeFormat('both'), 'both');
 });
 

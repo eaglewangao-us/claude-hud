@@ -5,7 +5,7 @@ import { FIVE_HOUR_WINDOW_MS, SEVEN_DAY_WINDOW_MS, resolveUsagePaces, type Usage
 import type { Frame, Layout } from './frame.ts';
 import { critical, formatQuotaPercent, label, quotaBar, quotaThresholds } from './colors.ts';
 import { barLabel, type LabelAlign } from './labels.ts';
-import { formatResetTime, formatWindowTime, limitTimeFormat, wallClock } from './time.ts';
+import { formatResetTime, formatWindowTime, isElapsedFormat, limitTimeFormat, wallClock } from './time.ts';
 
 interface UsageWindow {
   label: string;
@@ -27,7 +27,10 @@ function formatWindow(f: Frame, layout: Layout, w: UsageWindow, align: LabelAlig
   const timeFormat = display?.timeFormat ?? 'relative';
   const thresholds = quotaThresholds(display);
   const percent = formatQuotaPercent(w.percent, colors, display?.usageValue ?? 'percent', w.pace, thresholds);
-  const reset = formatWindowTime(w.resetAt, w.windowMs, timeFormat, wallClock(display), f.now);
+  const showResetLabel = !display?.usageCompact && (display?.showResetLabel ?? true);
+  const reset = formatWindowTime(
+    w.resetAt, w.windowMs, timeFormat, wallClock(display), f.now, showResetLabel ? t('format.resetsIn') : '',
+  );
 
   if (display?.usageCompact) {
     return reset
@@ -35,8 +38,7 @@ function formatWindow(f: Frame, layout: Layout, w: UsageWindow, align: LabelAlig
       : `${label(`${w.label}:`, colors)} ${percent}`;
   }
 
-  const elapsedMode = timeFormat === 'elapsed' || timeFormat === 'elapsedAndAbsolute';
-  const wording = (display?.showResetLabel ?? true) && !elapsedMode;
+  const wording = showResetLabel && !isElapsedFormat(timeFormat);
   const resetText = reset && wording ? `${t(timeFormat === 'absolute' ? 'format.resets' : 'format.resetsIn')} ${reset}` : reset;
   const styledLabel = w.labelKey ? barLabel(w.labelKey, colors, align) : label(w.label, colors);
 

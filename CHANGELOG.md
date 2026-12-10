@@ -4,6 +4,9 @@ All notable changes to Claude HUD will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- `display.timeFormat: "elapsedAndRelative"` shows how much of a usage window has passed together with the countdown to its reset, e.g. `55% (69% elapsed, resets in 2d 4h)`, so usage can be read against the time-proportional share without losing the time left. `display.showResetLabel: false` drops `resets in`, and `display.usageCompact` shows `(69% elapsed, 2d 4h)`. Existing modes are unchanged.
+
 ## [0.22.0] - 2026-12-06
 
 ### Added

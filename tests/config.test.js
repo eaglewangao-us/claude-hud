@@ -102,7 +102,7 @@ test('enum options accept only their listed values', () => {
     'display.modelFormat': ['full', 'compact', 'short'],
     'display.modelSource': ['auto', 'stdin', 'transcript'],
     'display.customLinePosition': ['first', 'last'],
-    'display.timeFormat': ['relative', 'absolute', 'both', 'elapsed', 'elapsedAndAbsolute'],
+    'display.timeFormat': ['relative', 'absolute', 'both', 'elapsed', 'elapsedAndAbsolute', 'elapsedAndRelative'],
     'display.hourCycle': ['auto', 'h11', 'h12', 'h23', 'h24'],
     'display.promptCacheFormat': ['absolute', 'relative'],
   };

@@ -65,19 +65,29 @@ function formatElapsed(resetAt: Date | null, windowMs: number, now: number): str
   return interpolate(t('format.elapsed'), { value: Math.max(0, Math.min(100, elapsed)) });
 }
 
-/** A usage window's time in the configured format, including the elapsed-share modes. */
+/** True for the modes that lead with the elapsed share of the window. */
+export function isElapsedFormat(timeFormat: TimeFormatMode): boolean {
+  return timeFormat === 'elapsed' || timeFormat === 'elapsedAndAbsolute' || timeFormat === 'elapsedAndRelative';
+}
+
+/**
+ * A usage window's time in the configured format, including the elapsed-share modes.
+ * `countdownLabel` (e.g. `resets in`) goes before the countdown in `elapsedAndRelative`.
+ */
 export function formatWindowTime(
   resetAt: Date | null,
   windowMs: number,
   timeFormat: TimeFormatMode,
   opts: WallClockOptions,
   now: number,
+  countdownLabel = '',
 ): string {
   if (timeFormat === 'elapsed') return formatElapsed(resetAt, windowMs, now);
-  if (timeFormat === 'elapsedAndAbsolute') {
+  if (timeFormat === 'elapsedAndAbsolute' || timeFormat === 'elapsedAndRelative') {
     const elapsed = formatElapsed(resetAt, windowMs, now);
-    const absolute = formatResetTime(resetAt, 'absolute', opts, now);
-    return elapsed && absolute ? `${elapsed}, ${absolute}` : elapsed || absolute;
+    let reset = formatResetTime(resetAt, limitTimeFormat(timeFormat), opts, now);
+    if (reset && countdownLabel && timeFormat === 'elapsedAndRelative') reset = `${countdownLabel} ${reset}`;
+    return elapsed && reset ? `${elapsed}, ${reset}` : elapsed || reset;
   }
   return formatResetTime(resetAt, timeFormat, opts, now);
 }
@@ -85,7 +95,7 @@ export function formatWindowTime(
 /** The reset format for a limit-reached notice, which has no elapsed share to show. */
 export function limitTimeFormat(timeFormat: TimeFormatMode): 'relative' | 'absolute' | 'both' {
   if (timeFormat === 'elapsedAndAbsolute') return 'absolute';
-  if (timeFormat === 'elapsed') return 'relative';
+  if (timeFormat === 'elapsed' || timeFormat === 'elapsedAndRelative') return 'relative';
   return timeFormat;
 }
 
