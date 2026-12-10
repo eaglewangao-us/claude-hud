@@ -152,6 +152,7 @@ const options = {
   'sevenDayThreshold=0': { display: { sevenDayThreshold: 0 } },
   'showUsage=false': { display: { showUsage: false } },
   'usagePace=true': { display: { usagePace: true } },
+  'usageElapsedMarker=true': { display: { usageElapsedMarker: true } },
   'modelFormat=compact': { display: { modelFormat: 'compact' } },
   'modelFormat=short': { display: { modelFormat: 'short' } },
   'modelOverride': { display: { modelOverride: 'My Model' } },

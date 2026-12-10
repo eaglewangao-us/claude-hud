@@ -172,6 +172,22 @@ test('usage pace colours the percent, marks it, and overrides the thresholds', (
   assert.equal(lines(ctx({ usageData: data, config: { display: { usageThreshold: 80 } } }))[1], 'Context █████░░░░░ 45%');
 });
 
+test('usageElapsedMarker draws a red line on each usage bar at the elapsed share', () => {
+  // 25% used with 1h 30m of 5h left (70% gone); 40% used with 2d 2h of 7d left (70% gone).
+  const data = usage({ fiveHour: 25, fiveHourResetAt: from(1.5 * HOUR), sevenDay: 40, sevenDayResetAt: from(50 * HOUR) });
+  const config = { display: { usageElapsedMarker: true, sevenDayThreshold: 0 } };
+  assert.match(lines(ctx({ usageData: data, config }))[1], /Usage 5h ███░░░░│░░ 25% \(resets in 1h 30m\) \| Weekly ████░░░│░░ 40% \(resets in 2d 2h\)$/);
+  assert.ok(raw(ctx({ usageData: data, config })).join('\n').includes(`${RED}│`));
+  // Usage ahead of time fills past the line.
+  const ahead = usage({ fiveHour: 80, fiveHourResetAt: from(2.5 * HOUR), sevenDay: null });
+  assert.match(lines(ctx({ usageData: ahead, config }))[1], /Usage █████│██░░ 80%/);
+  // The line sits in the last cell once the window is over, and is gone without a reset time.
+  assert.match(lines(ctx({ usageData: usage({ fiveHour: 25, fiveHourResetAt: from(-HOUR), sevenDay: null }), config }))[1], /Usage ███░░░░░░│ 25%/);
+  assert.match(lines(ctx({ usageData: usage({ fiveHour: 25, fiveHourResetAt: null, sevenDay: null }), config }))[1], /Usage ███░░░░░░░ 25%/);
+  assert.doesNotMatch(lines(ctx({ usageData: data }))[1], /│░/, 'off by default');
+  assert.doesNotMatch(lines(ctx({ usageData: data, config: { display: { ...config.display, usageCompact: true } } }))[1], /│░/);
+});
+
 const memory = { totalBytes: 16 * 2 ** 30, usedBytes: 8 * 2 ** 30, freeBytes: 8 * 2 ** 30, usedPercent: 50 };
 const withMemory = { display: { showMemoryUsage: true }, elementOrder: ['project', 'context', 'usage', 'memory'] };
 

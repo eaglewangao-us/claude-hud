@@ -159,6 +159,7 @@ export interface HudConfig {
     usageCompact: boolean;
     showModelScopedUsage: boolean;
     usagePace: boolean;
+    usageElapsedMarker: boolean;
     showTools: boolean;
     showSkills: boolean;
     showMcp: boolean;
@@ -268,6 +269,7 @@ export const DEFAULT_CONFIG: HudConfig = {
     usageCompact: false,
     showModelScopedUsage: true,
     usagePace: false,
+    usageElapsedMarker: false,
     showTools: false,
     showSkills: false,
     showMcp: false,

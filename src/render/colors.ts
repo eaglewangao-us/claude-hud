@@ -180,12 +180,17 @@ export function formatQuotaPercent(
   return `${color}${displayPercent}%${RESET}${marker}`;
 }
 
+/**
+ * A usage bar. `marker`, a share from 0 to 1, draws a `│` in the critical colour in the cell where
+ * that share of the bar ends; usage that fills past it is ahead of the marker.
+ */
 export function quotaBar(
   percent: number,
   width: number = 10,
   colors?: Partial<HudColorOverrides>,
   pace: UsagePace | null = null,
   thresholds?: QuotaThresholds,
+  marker: number | null = null,
 ): string {
   const safeWidth = Number.isFinite(width) ? Math.max(0, Math.round(width)) : 0;
   const safePercent = Number.isFinite(percent) ? Math.min(100, Math.max(0, percent)) : 0;
@@ -194,7 +199,16 @@ export function quotaBar(
   const color = getQuotaColor(safePercent, colors, pace, thresholds);
   const filledChar = colors?.barFilled ?? '█';
   const emptyChar = colors?.barEmpty ?? '░';
-  return `${color}${filledChar.repeat(filled)}${DIM}${emptyChar.repeat(empty)}${RESET}`;
+  if (marker === null || !Number.isFinite(marker) || safeWidth === 0) {
+    return `${color}${filledChar.repeat(filled)}${DIM}${emptyChar.repeat(empty)}${RESET}`;
+  }
+  const at = Math.min(safeWidth - 1, Math.round(Math.min(1, Math.max(0, marker)) * safeWidth));
+  const cells = (from: number, to: number): string => {
+    if (to <= from) return '';
+    const full = Math.max(0, Math.min(filled, to) - from);
+    return `${color}${filledChar.repeat(full)}${DIM}${emptyChar.repeat(to - from - full)}${RESET}`;
+  };
+  return `${cells(0, at)}${critical('│', colors)}${cells(at + 1, safeWidth)}`;
 }
 
 export function coloredBar(

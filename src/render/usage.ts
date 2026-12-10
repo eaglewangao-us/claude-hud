@@ -5,7 +5,7 @@ import { FIVE_HOUR_WINDOW_MS, SEVEN_DAY_WINDOW_MS, resolveUsagePaces, type Usage
 import type { Frame, Layout } from './frame.ts';
 import { critical, formatQuotaPercent, label, quotaBar, quotaThresholds } from './colors.ts';
 import { barLabel, type LabelAlign } from './labels.ts';
-import { formatResetTime, formatWindowTime, limitTimeFormat, wallClock } from './time.ts';
+import { elapsedShare, formatResetTime, formatWindowTime, limitTimeFormat, wallClock } from './time.ts';
 
 interface UsageWindow {
   label: string;
@@ -44,7 +44,9 @@ function formatWindow(f: Frame, layout: Layout, w: UsageWindow, align: LabelAlig
     const barReset = layout === 'compact' && timeFormat === 'relative' && reset
       ? `${reset} / ${w.durationLabel ?? w.label}`
       : resetText;
-    const body = `${quotaBar(w.percent ?? 0, f.barWidth, colors, w.pace, thresholds)} ${percent}${barReset ? ` (${barReset})` : ''}`;
+    const marker = display?.usageElapsedMarker ? elapsedShare(w.resetAt, w.windowMs, f.now) : null;
+    const bar = quotaBar(w.percent ?? 0, f.barWidth, colors, w.pace, thresholds, marker);
+    const body = `${bar} ${percent}${barReset ? ` (${barReset})` : ''}`;
     return w.forceLabel ? `${styledLabel} ${body}` : body;
   }
   return `${styledLabel} ${percent}${resetText ? ` (${resetText})` : ''}`;

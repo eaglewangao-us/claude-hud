@@ -59,10 +59,15 @@ export function formatResetTime(
   return mode === 'absolute' ? absolute : `${formatDuration(remainingMs)}, ${absolute}`;
 }
 
+/** The share of a usage window that has passed, from 0 to 1, or null when the reset is unknown. */
+export function elapsedShare(resetAt: Date | null, windowMs: number, now: number): number | null {
+  if (!resetAt) return null;
+  return Math.max(0, Math.min(1, (now - (resetAt.getTime() - windowMs)) / windowMs));
+}
+
 function formatElapsed(resetAt: Date | null, windowMs: number, now: number): string {
-  if (!resetAt) return '';
-  const elapsed = Math.round(((now - (resetAt.getTime() - windowMs)) / windowMs) * 100);
-  return interpolate(t('format.elapsed'), { value: Math.max(0, Math.min(100, elapsed)) });
+  const share = elapsedShare(resetAt, windowMs, now);
+  return share === null ? '' : interpolate(t('format.elapsed'), { value: Math.round(share * 100) });
 }
 
 /** A usage window's time in the configured format, including the elapsed-share modes. */
