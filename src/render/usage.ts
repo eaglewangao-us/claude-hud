@@ -5,7 +5,9 @@ import { FIVE_HOUR_WINDOW_MS, SEVEN_DAY_WINDOW_MS, resolveUsagePaces, type Usage
 import type { Frame, Layout } from './frame.ts';
 import { critical, formatQuotaPercent, label, quotaBar, quotaThresholds } from './colors.ts';
 import { barLabel, type LabelAlign } from './labels.ts';
-import { elapsedShare, formatResetTime, formatWindowTime, limitTimeFormat, wallClock } from './time.ts';
+import { elapsedShare, formatElapsedTenths, formatResetTime, formatWindowTime, limitTimeFormat, wallClock } from './time.ts';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 interface UsageWindow {
   label: string;
@@ -45,8 +47,11 @@ function formatWindow(f: Frame, layout: Layout, w: UsageWindow, align: LabelAlig
       ? `${reset} / ${w.durationLabel ?? w.label}`
       : resetText;
     const marker = display?.usageElapsedMarker ? elapsedShare(w.resetAt, w.windowMs, f.now) : null;
+    // A week's marker moves a step every few hours, too slowly to see, so day-plus windows print the share too.
+    const share = marker !== null && w.windowMs >= DAY_MS && !elapsedMode ? formatElapsedTenths(marker) : '';
+    const time = [share, barReset].filter(Boolean).join(', ');
     const bar = quotaBar(w.percent ?? 0, f.barWidth, colors, w.pace, thresholds, marker);
-    const body = `${bar} ${percent}${barReset ? ` (${barReset})` : ''}`;
+    const body = `${bar} ${percent}${time ? ` (${time})` : ''}`;
     return w.forceLabel ? `${styledLabel} ${body}` : body;
   }
   return `${styledLabel} ${percent}${resetText ? ` (${resetText})` : ''}`;
