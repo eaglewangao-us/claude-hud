@@ -182,7 +182,11 @@ export function formatQuotaPercent(
 
 // Thin vertical lines at the eight horizontal positions inside one cell, left to right:
 // LEFT ONE EIGHTH BLOCK, VERTICAL ONE EIGHTH BLOCK-2 to -7, RIGHT ONE EIGHTH BLOCK.
-const MARKER_GLYPHS = ['\u258F', '\u{1FB70}', '\u{1FB71}', '\u{1FB72}', '\u{1FB73}', '\u{1FB74}', '\u{1FB75}', '\u2595'];
+const MARKER_GLYPHS = ['▏', '\u{1FB70}', '\u{1FB71}', '\u{1FB72}', '\u{1FB73}', '\u{1FB74}', '\u{1FB75}', '▕'];
+// Left-aligned partial blocks for a cell filled one to seven eighths.
+const FILL_EIGHTHS = ['', '▏', '▎', '▍', '▌', '▋', '▊', '▉'];
+// The empty part of a marked bar is drawn as a background, so the marker cell matches its neighbours.
+const TRACK = '\x1b[48;5;237m';
 
 /** The background form of a foreground colour escape, or '' for one without it (`dim`). */
 function toBackground(fg: string): string {
@@ -192,9 +196,46 @@ function toBackground(fg: string): string {
 }
 
 /**
- * A usage bar. `marker`, a share from 0 to 1, draws a thin line in the critical colour where that
- * share of the bar ends, placed to an eighth of a cell so it moves in small steps. Usage that fills
- * past it is ahead of the marker. In a filled cell the line sits on the bar colour.
+ * A usage bar with a thin line in the critical colour where `marker` (a share from 0 to 1) of it
+ * ends. The fill and the line are both placed to an eighth of a cell, on a grey track, so the line
+ * moves in small steps and its cell looks like the cells around it.
+ */
+function markedQuotaBar(width: number, percent: number, marker: number, color: string, line: string): string {
+  const fillEighths = Math.round((percent / 100) * width * 8);
+  const position = Math.min(1, Math.max(0, marker)) * width;
+  const at = Math.min(width - 1, Math.floor(position));
+  let bar = '';
+  // Runs of full cells and of empty track cells are written as one escape each.
+  let run: 'full' | 'track' | null = null;
+  let count = 0;
+  const flush = (): void => {
+    if (run === 'full') bar += `${color}${'█'.repeat(count)}${RESET}`;
+    if (run === 'track') bar += `${TRACK}${' '.repeat(count)}${RESET}`;
+    run = null;
+    count = 0;
+  };
+  for (let cell = 0; cell < width; cell++) {
+    const covered = Math.min(8, Math.max(0, fillEighths - cell * 8));
+    const kind = cell === at ? null : covered === 8 ? 'full' : covered === 0 ? 'track' : null;
+    if (kind !== run) flush();
+    if (kind) {
+      run = kind;
+      count++;
+    } else if (cell === at) {
+      // The cell takes the fill's colour when the fill covers most of it, unless the line would vanish into it.
+      const background = covered >= 4 && line !== color ? toBackground(color) || TRACK : TRACK;
+      bar += `${background}${line}${MARKER_GLYPHS[Math.min(7, Math.floor((position - at) * 8))]}${RESET}`;
+    } else {
+      bar += `${TRACK}${color}${FILL_EIGHTHS[covered]}${RESET}`;
+    }
+  }
+  flush();
+  return bar;
+}
+
+/**
+ * A usage bar. `marker`, a share from 0 to 1, draws a thin line where that share of the bar ends;
+ * usage that fills past it is ahead of the marker.
  */
 export function quotaBar(
   percent: number,
@@ -206,26 +247,15 @@ export function quotaBar(
 ): string {
   const safeWidth = Number.isFinite(width) ? Math.max(0, Math.round(width)) : 0;
   const safePercent = Number.isFinite(percent) ? Math.min(100, Math.max(0, percent)) : 0;
+  const color = getQuotaColor(safePercent, colors, pace, thresholds);
+  if (marker !== null && Number.isFinite(marker) && safeWidth > 0) {
+    return markedQuotaBar(safeWidth, safePercent, marker, color, resolveAnsi(colors?.critical, RED));
+  }
   const filled = Math.round((safePercent / 100) * safeWidth);
   const empty = safeWidth - filled;
-  const color = getQuotaColor(safePercent, colors, pace, thresholds);
   const filledChar = colors?.barFilled ?? '█';
   const emptyChar = colors?.barEmpty ?? '░';
-  if (marker === null || !Number.isFinite(marker) || safeWidth === 0) {
-    return `${color}${filledChar.repeat(filled)}${DIM}${emptyChar.repeat(empty)}${RESET}`;
-  }
-  const position = Math.min(1, Math.max(0, marker)) * safeWidth;
-  const at = Math.min(safeWidth - 1, Math.floor(position));
-  const glyph = MARKER_GLYPHS[Math.min(7, Math.floor((position - at) * 8))];
-  const line = resolveAnsi(colors?.critical, RED);
-  // On a bar already in the critical colour the line would vanish into it, so it keeps the default background.
-  const background = at < filled && line !== color ? toBackground(color) : '';
-  const cells = (from: number, to: number): string => {
-    if (to <= from) return '';
-    const full = Math.max(0, Math.min(filled, to) - from);
-    return `${color}${filledChar.repeat(full)}${DIM}${emptyChar.repeat(to - from - full)}${RESET}`;
-  };
-  return `${cells(0, at)}${background}${line}${glyph}${RESET}${cells(at + 1, safeWidth)}`;
+  return `${color}${filledChar.repeat(filled)}${DIM}${emptyChar.repeat(empty)}${RESET}`;
 }
 
 export function coloredBar(

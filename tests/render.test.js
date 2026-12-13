@@ -173,24 +173,34 @@ test('usage pace colours the percent, marks it, and overrides the thresholds', (
 });
 
 test('usageElapsedMarker draws a red line on each usage bar at the elapsed share', () => {
+  const TRACK = '\x1b[48;5;237m';
   // 25% used with 1h 30m of 5h left (70% gone); 40% used with 2d 2h of 7d left (70% gone).
   const data = usage({ fiveHour: 25, fiveHourResetAt: from(1.5 * HOUR), sevenDay: 40, sevenDayResetAt: from(50 * HOUR) });
   const config = { display: { usageElapsedMarker: true, sevenDayThreshold: 0 } };
-  const fiveHour = (percent, left) => lines(ctx({ usageData: usage({ fiveHour: percent, fiveHourResetAt: left, sevenDay: null }), config }))[1];
-  assert.match(lines(ctx({ usageData: data, config }))[1], /Usage 5h ███░░░░▏░░ 25% \(resets in 1h 30m\) \| Weekly ████░░░▏░░ 40% \(resets in 2d 2h\)$/);
-  assert.ok(raw(ctx({ usageData: data, config })).join('\n').includes(`${RED}▏`));
+  const fiveHour = (percent, left) => usage({ fiveHour: percent, fiveHourResetAt: left, sevenDay: null });
+  const plainBar = (percent, left) => lines(ctx({ usageData: fiveHour(percent, left), config }))[1];
+  const rawBar = (percent, left) => raw(ctx({ usageData: fiveHour(percent, left), config })).join('\n');
+
+  // The fill and the line sit on a grey track; the fill ends to an eighth of a cell (25% is ▌ in the third cell).
+  assert.match(lines(ctx({ usageData: data, config }))[1], /Usage 5h ██▌    ▏   25% \(resets in 1h 30m\) \| Weekly ████   ▏   40% \(resets in 2d 2h\)$/);
+  assert.ok(raw(ctx({ usageData: data, config })).join('\n').includes(`${TRACK}${RED}▏`));
+  assert.match(plainBar(13, from(1.5 * HOUR)), /Usage █▎     ▏   13%/);
   // The line moves an eighth of a cell at a time: 75% gone is the middle of the eighth cell, 77% one step on.
-  assert.match(fiveHour(25, from(1.25 * HOUR)), /Usage ███░░░░\u{1FB73}░░ 25%/u);
-  assert.match(fiveHour(25, from(1.15 * HOUR)), /Usage ███░░░░\u{1FB74}░░ 25%/u);
-  // Usage ahead of time fills past the line, which sits on the bar colour inside the fill.
-  assert.match(fiveHour(80, from(2.5 * HOUR)), /Usage █████▏██░░ 80%/);
-  assert.ok(raw(ctx({ usageData: usage({ fiveHour: 80, fiveHourResetAt: from(2.5 * HOUR), sevenDay: null }), config })).join('\n').includes(`\x1b[105m${RED}▏`));
-  // A bar already red keeps the default background so the red line still shows.
-  const red = raw(ctx({ usageData: usage({ fiveHour: 95, fiveHourResetAt: from(2.5 * HOUR), sevenDay: null }), config })).join('\n');
-  assert.ok(red.includes(`\x1b[0m${RED}▏`) && !red.includes('\x1b[41m'));
-  // The line reaches the right edge once the window is over, and is gone without a reset time.
-  assert.match(fiveHour(25, from(-HOUR)), /Usage ███░░░░░░▕ 25%/);
-  assert.match(fiveHour(25, null), /Usage ███░░░░░░░ 25%/);
+  assert.match(plainBar(25, from(1.25 * HOUR)), /Usage ██▌    \u{1FB73}   25%/u);
+  assert.match(plainBar(25, from(1.15 * HOUR)), /Usage ██▌    \u{1FB74}   25%/u);
+  // Usage ahead of time fills past the line, which takes the fill's colour as background inside the fill.
+  assert.match(plainBar(80, from(2.5 * HOUR)), /Usage █████▏██   80%/);
+  assert.ok(rawBar(80, from(2.5 * HOUR)).includes(`\x1b[105m${RED}▏`));
+  // In the cell where the fill ends, the background follows whichever covers most of it.
+  assert.match(plainBar(78, from(1.25 * HOUR)), /Usage ███████\u{1FB73}   78%/u);
+  assert.ok(rawBar(78, from(1.25 * HOUR)).includes(`\x1b[105m${RED}\u{1FB73}`));
+  assert.ok(rawBar(72, from(1.25 * HOUR)).includes(`${TRACK}${RED}\u{1FB73}`));
+  // A bar already red keeps the track behind the line so the red line still shows.
+  const red = rawBar(95, from(2.5 * HOUR));
+  assert.ok(red.includes(`${TRACK}${RED}▏`) && !red.includes('\x1b[41m'));
+  // The line reaches the right edge once the window is over; without a reset time the bar is the plain one.
+  assert.match(plainBar(25, from(-HOUR)), /Usage ██▌      ▕ 25%/);
+  assert.match(plainBar(25, null), /Usage ███░░░░░░░ 25%/);
   assert.doesNotMatch(lines(ctx({ usageData: data }))[1], /▏/, 'off by default');
   assert.doesNotMatch(lines(ctx({ usageData: data, config: { display: { ...config.display, usageCompact: true } } }))[1], /▏/);
 });
