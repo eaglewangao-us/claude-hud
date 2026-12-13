@@ -169,15 +169,18 @@ export function formatQuotaPercent(
   mode: UsageValueMode = 'percent',
   pace: UsagePace | null = null,
   thresholds?: QuotaThresholds,
+  elapsed: number | null = null,
 ): string {
   if (percent === null) {
     return label('--', colors);
   }
   const color = getQuotaColor(percent, colors, pace, thresholds);
   const displayPercent = mode === 'remaining' ? Math.max(0, 100 - percent) : percent;
+  // `14%/17.5%`: the time-proportional share to a tenth, remaining time when the value is remaining quota.
+  const share = elapsed === null ? '' : `/${((mode === 'remaining' ? 1 - elapsed : elapsed) * 100).toFixed(1)}%`;
   // The marker takes the pace's own colour, which the percent band may outrank.
   const marker = isPaceAlert(pace) ? ` ${colorize('▲', getQuotaColor(0, colors, pace))}` : '';
-  return `${color}${displayPercent}%${RESET}${marker}`;
+  return `${color}${displayPercent}%${RESET}${share}${marker}`;
 }
 
 // Thin vertical lines at the eight horizontal positions inside one cell, left to right:

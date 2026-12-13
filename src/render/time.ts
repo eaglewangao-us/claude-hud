@@ -65,14 +65,6 @@ export function elapsedShare(resetAt: Date | null, windowMs: number, now: number
   return Math.max(0, Math.min(1, (now - (resetAt.getTime() - windowMs)) / windowMs));
 }
 
-/**
- * `17.5% elapsed`, to a tenth of a percent: a week's share moves a tenth about every 10 minutes,
- * where a whole percent takes 1.7 hours.
- */
-export function formatElapsedTenths(share: number): string {
-  return interpolate(t('format.elapsed'), { value: (share * 100).toFixed(1) });
-}
-
 function formatElapsed(resetAt: Date | null, windowMs: number, now: number): string {
   const share = elapsedShare(resetAt, windowMs, now);
   return share === null ? '' : interpolate(t('format.elapsed'), { value: Math.round(share * 100) });

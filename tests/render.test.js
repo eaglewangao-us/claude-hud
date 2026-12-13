@@ -182,13 +182,19 @@ test('usageElapsedMarker draws a red line on each usage bar at the elapsed share
   const rawBar = (percent, left) => raw(ctx({ usageData: fiveHour(percent, left), config })).join('\n');
 
   // The fill and the line sit on a grey track; the fill ends to an eighth of a cell (25% is ▌ in the third cell).
-  assert.match(lines(ctx({ usageData: data, config }))[1], /Usage 5h ██▌    ▏   25% \(resets in 1h 30m\) \| Weekly ████   ▏   40% \(70.2% elapsed, resets in 2d 2h\)$/);
+  assert.match(lines(ctx({ usageData: data, config }))[1], /Usage 5h ██▌    ▏   25% \(resets in 1h 30m\) \| Weekly ████   ▏   40%\/70\.2% \(resets in 2d 2h\)$/);
   assert.ok(raw(ctx({ usageData: data, config })).join('\n').includes(`${TRACK}${RED}▏`));
   assert.match(plainBar(13, from(1.5 * HOUR)), /Usage █▎     ▏   13%/);
   // Only windows of a day or more print the share, and not twice when timeFormat already shows it.
-  assert.doesNotMatch(plainBar(25, from(1.5 * HOUR)), /elapsed/);
+  assert.doesNotMatch(plainBar(25, from(1.5 * HOUR)), /25%\//);
   const elapsedFormat = { display: { ...config.display, timeFormat: 'elapsed' } };
   assert.match(lines(ctx({ usageData: data, config: elapsedFormat }))[1], /Weekly ████   ▏   40% \(70% elapsed\)$/);
+  // Remaining quota is set against remaining time; a pace alert follows the share.
+  const remaining = { display: { ...config.display, usageValue: 'remaining' } };
+  assert.match(lines(ctx({ usageData: data, config: remaining }))[1], /Weekly ████   ▏   60%\/29\.8% \(resets in 2d 2h\)$/);
+  const ahead = usage({ fiveHour: null, sevenDay: 80, sevenDayResetAt: from(50 * HOUR) });
+  const paced = { display: { ...config.display, usagePace: true } };
+  assert.match(lines(ctx({ usageData: ahead, config: paced }))[1], /80%\/70\.2% ▲ \(resets in 2d 2h\)$/);
   // The line moves an eighth of a cell at a time: 75% gone is the middle of the eighth cell, 77% one step on.
   assert.match(plainBar(25, from(1.25 * HOUR)), /Usage ██▌    \u{1FB73}   25%/u);
   assert.match(plainBar(25, from(1.15 * HOUR)), /Usage ██▌    \u{1FB74}   25%/u);
