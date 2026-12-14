@@ -190,6 +190,7 @@ const MARKER_GLYPHS = ['▏', '\u{1FB70}', '\u{1FB71}', '\u{1FB72}', '\u{1FB73}'
 const FILL_EIGHTHS = ['', '▏', '▎', '▍', '▌', '▋', '▊', '▉'];
 // The empty part of a marked bar is drawn as a background, so the marker cell matches its neighbours.
 const TRACK = '\x1b[48;5;237m';
+const TRACK_LINE = '\x1b[38;5;237m';
 
 /** The background form of a foreground colour escape, or '' for one without it (`dim`). */
 function toBackground(fg: string): string {
@@ -205,7 +206,8 @@ function toBackground(fg: string): string {
  */
 function markedQuotaBar(width: number, percent: number, marker: number, color: string, line: string): string {
   const fillEighths = Math.round((percent / 100) * width * 8);
-  const position = Math.min(1, Math.max(0, marker)) * width;
+  marker = Math.min(1, Math.max(0, marker));
+  const position = marker * width;
   const at = Math.min(width - 1, Math.floor(position));
   let bar = '';
   // Runs of full cells and of empty track cells are written as one escape each.
@@ -225,9 +227,12 @@ function markedQuotaBar(width: number, percent: number, marker: number, color: s
       run = kind;
       count++;
     } else if (cell === at) {
-      // The cell takes the fill's colour when the fill covers most of it, unless the line would vanish into it.
-      const background = covered >= 4 && line !== color ? toBackground(color) || TRACK : TRACK;
-      bar += `${background}${line}${MARKER_GLYPHS[Math.min(7, Math.floor((position - at) * 8))]}${RESET}`;
+      // One cell shows one edge, the line's, so where the fill ends in it the cell is all fill or all track:
+      // fill exactly when usage is past the line, so the fill may look short or long there but never on the wrong side.
+      const fill = percent / 100 > marker ? toBackground(color) : '';
+      // A line in the fill's own colour would vanish into it, so it is cut out in the track's grey.
+      const glyphColor = fill && line === color ? TRACK_LINE : line;
+      bar += `${fill || TRACK}${glyphColor}${MARKER_GLYPHS[Math.min(7, Math.floor((position - at) * 8))]}${RESET}`;
     } else {
       bar += `${TRACK}${color}${FILL_EIGHTHS[covered]}${RESET}`;
     }

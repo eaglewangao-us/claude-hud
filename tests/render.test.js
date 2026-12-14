@@ -201,13 +201,17 @@ test('usageElapsedMarker draws a red line on each usage bar at the elapsed share
   // Usage ahead of time fills past the line, which takes the fill's colour as background inside the fill.
   assert.match(plainBar(80, from(2.5 * HOUR)), /Usage █████▏██   80%/);
   assert.ok(rawBar(80, from(2.5 * HOUR)).includes(`\x1b[105m${RED}▏`));
-  // In the cell where the fill ends, the background follows whichever covers most of it.
+  // Where the fill ends in the line's cell, the cell is fill only when usage is past the line,
+  // so the fill never shows on the wrong side of it, however much of the cell it covers.
   assert.match(plainBar(78, from(1.25 * HOUR)), /Usage ███████\u{1FB73}   78%/u);
   assert.ok(rawBar(78, from(1.25 * HOUR)).includes(`\x1b[105m${RED}\u{1FB73}`));
   assert.ok(rawBar(72, from(1.25 * HOUR)).includes(`${TRACK}${RED}\u{1FB73}`));
-  // A bar already red keeps the track behind the line so the red line still shows.
+  assert.match(plainBar(25, from(3.6 * HOUR)), /Usage ██\u{1FB75}        25%/u, '25% behind 28%, half the cell covered');
+  assert.ok(rawBar(25, from(3.6 * HOUR)).includes(`${TRACK}${RED}\u{1FB75}`));
+  assert.ok(rawBar(23, from(3.95 * HOUR)).includes(`\x1b[104m${RED}▏`), '23% ahead of 21%, a quarter covered');
+  // On a bar already red, the line is cut out of the fill in the track's grey.
   const red = rawBar(95, from(2.5 * HOUR));
-  assert.ok(red.includes(`${TRACK}${RED}▏`) && !red.includes('\x1b[41m'));
+  assert.ok(red.includes('\x1b[41m\x1b[38;5;237m▏') && !red.includes(`${TRACK}${RED}▏`));
   // The line reaches the right edge once the window is over; without a reset time the bar is the plain one.
   assert.match(plainBar(25, from(-HOUR)), /Usage ██▌      ▕ 25%/);
   assert.match(plainBar(25, null), /Usage ███░░░░░░░ 25%/);
